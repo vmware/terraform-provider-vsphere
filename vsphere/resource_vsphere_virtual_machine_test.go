@@ -1037,7 +1037,6 @@ func TestAccResourceVSphereVirtualMachine_vvtdAndVbs(t *testing.T) {
 }
 
 func TestAccResourceVSphereVirtualMachine_cdromNoParameters(t *testing.T) {
-	testAccSkipUnstable(t)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			RunSweepers()
@@ -1052,6 +1051,10 @@ func TestAccResourceVSphereVirtualMachine_cdromNoParameters(t *testing.T) {
 			},
 			{
 				Config: testAccResourceVSphereVirtualMachineConfigClientCdrom(),
+				Check: resource.ComposeTestCheckFunc(
+					testAccResourceVSphereVirtualMachineCheckExists(true),
+					testAccResourceVSphereVirtualMachineCheckClientCdrom(),
+				),
 			},
 		},
 	})
@@ -1077,7 +1080,6 @@ func TestAccResourceVSphereVirtualMachine_cdromIsoBacking(t *testing.T) {
 	})
 }
 func TestAccResourceVSphereVirtualMachine_cdromConflictingParameters(t *testing.T) {
-	testAccSkipUnstable(t)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			RunSweepers()
@@ -5326,8 +5328,9 @@ resource "vsphere_virtual_machine" "vm" {
   num_cpus = 2
   memory   = 2048
   guest_id = "other3xLinuxGuest"
+  firmware = "efi"
 
-  wait_for_guest_net_timeout = -1
+  wait_for_guest_net_timeout = 0
 
   network_interface {
     network_id = data.vsphere_network.network1.id
@@ -5362,8 +5365,9 @@ resource "vsphere_virtual_machine" "vm" {
   num_cpus = 2
   memory   = 2048
   guest_id = "other3xLinuxGuest"
+  firmware = "efi"
 
-  wait_for_guest_net_timeout = -1
+  wait_for_guest_net_timeout = 0
 
   network_interface {
     network_id = data.vsphere_network.network1.id
@@ -5440,19 +5444,6 @@ func testAccResourceVSphereVirtualMachineConfigConflictingCdromParameters() stri
 
 %s  // Mix and match config
 
-variable "iso_datastore" {
-  default = "%s"
-}
-
-variable "iso_path" {
-  default = "%s"
-}
-
-data "vsphere_datastore" "iso_datastore" {
-  name          = var.iso_datastore
-  datacenter_id = data.vsphere_datacenter.rootdc1.id
-}
-
 resource "vsphere_virtual_machine" "vm" {
   name             = "testacc-test"
   resource_pool_id = vsphere_resource_pool.pool1.id
@@ -5461,8 +5452,9 @@ resource "vsphere_virtual_machine" "vm" {
   num_cpus = 2
   memory   = 2048
   guest_id = "other3xLinuxGuest"
+  firmware = "efi"
 
-  wait_for_guest_net_timeout = -1
+  wait_for_guest_net_timeout = 0
 
   network_interface {
     network_id = data.vsphere_network.network1.id
@@ -5474,15 +5466,14 @@ resource "vsphere_virtual_machine" "vm" {
   }
 
   cdrom {
-    datastore_id  = data.vsphere_datastore.iso_datastore.id
-    path          = var.iso_path
+    datastore_id  = data.vsphere_datastore.rootds1.id
+    path          = "%s"
     client_device = true
   }
 }
 `,
 
 		testAccResourceVSphereVirtualMachineConfigBase(),
-		testAccResourceVSphereVirtualMachineIsoDatastore,
 		testAccResourceVSphereVirtualMachineIsoFile,
 	)
 }

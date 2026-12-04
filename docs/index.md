@@ -100,10 +100,21 @@ description of the purpose and how to use it.
 
 The following arguments are used to configure the provider:
 
-* `user` - (Required) This is the username for vSphere API operations. Can also
-  be specified with the `VSPHERE_USER` environment variable.
-* `password` - (Required) This is the password for vSphere API operations. Can
-  also be specified with the `VSPHERE_PASSWORD` environment variable.
+* `user` - (Optional) This is the username for vSphere API operations.
+  Required unless `api_token` is set. Can also be specified with the
+  `VSPHERE_USER` environment variable.
+* `password` - (Optional) This is the password for vSphere API operations.
+  Required unless `api_token` is set. Can also be specified with the
+  `VSPHERE_PASSWORD` environment variable.
+* `api_token` - (Optional) A VCF SSO API token to use for vSphere API
+  operations instead of `user` and `password`. Cannot be combined with `user`
+  or `password`. See [Authenticating with a VCF SSO API Token](#authenticating-with-a-vcf-sso-api-token).
+  Can also be specified with the `VSPHERE_API_TOKEN` environment variable.
+* `identity_broker` - (Optional) The host name, with an optional port, of the
+  VCF SSO identity broker that issues tokens for `api_token`. If omitted, the
+  identity provider configured as the default on vCenter is used. Requires
+  `api_token`. Can also be specified with the `VSPHERE_IDENTITY_BROKER`
+  environment variable.
 * `vsphere_server` - (Required) This is the vCenter Server FQDN or IP Address
   for vSphere API operations. Can also be specified with the `VSPHERE_SERVER`
   environment variable.
@@ -123,6 +134,30 @@ The following arguments are used to configure the provider:
 
 ~> **NOTE:** Use of the `api_timeout` option to extend the timeout from the
 default is recommended when creating virtual machines with large disks.
+
+### Authenticating with a VCF SSO API Token
+
+When vCenter is federated with VCF SSO, the provider can authenticate with an
+API token issued by the VCF SSO identity broker instead of a username and
+password. The provider exchanges the token for a short-lived access token and
+then for a vCenter session. Persisted sessions never contain the token.
+
+```hcl
+provider "vsphere" {
+  api_token      = var.vsphere_api_token
+  vsphere_server = var.vsphere_server
+}
+```
+
+By default the provider discovers the identity broker from the default
+identity provider configured on vCenter. Set `identity_broker` if vCenter has
+no default VCF SSO identity provider. The identity broker's certificate must
+be trusted in the same way as vCenter's, or `allow_unverified_ssl` must be
+set.
+
+When `persist_session` is enabled, sessions created with an API token are saved
+separately for each token, so different tokens for the same vCenter never share
+a session.
 
 ### Session Persistence Options
 
@@ -169,6 +204,8 @@ own troubleshooting. Use these option at your own risk and do not leave enabled!
 
 * `client_debug` - (Optional) When `true`, the provider logs SOAP calls made to
   the vSphere API to disk.  The log files are logged to `${HOME}/.govmomi`.
+  With `api_token`, the logs contain the API token and the tokens derived from
+  it.
   Can also be specified with the `VSPHERE_CLIENT_DEBUG` environment variable.
 * `client_debug_path` - (Optional) Override the default log path. Can also
    be specified with the `VSPHERE_CLIENT_DEBUG_PATH` environment variable.

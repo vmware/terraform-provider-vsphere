@@ -12,6 +12,7 @@ import (
 
 	"github.com/vmware/govmomi/ssoadmin"
 	"github.com/vmware/govmomi/sts"
+	"github.com/vmware/govmomi/vcfsso"
 	"github.com/vmware/govmomi/vim25"
 	"github.com/vmware/govmomi/vim25/soap"
 )
@@ -19,6 +20,7 @@ import (
 type SsoClient struct {
 	vc       *vim25.Client
 	userinfo *url.Userinfo
+	vcfsso   *vcfsso.Client
 
 	mu     sync.Mutex
 	client *ssoadmin.Client // cached logged-in client; nil until first use
@@ -26,6 +28,10 @@ type SsoClient struct {
 
 func New(vc *vim25.Client, userinfo *url.Userinfo) *SsoClient {
 	return &SsoClient{vc: vc, userinfo: userinfo}
+}
+
+func NewWithAPIToken(vc *vim25.Client, sso *vcfsso.Client) *SsoClient {
+	return &SsoClient{vc: vc, vcfsso: sso}
 }
 
 func (s *SsoClient) Client(ctx context.Context) (*ssoadmin.Client, error) {
@@ -47,24 +53,33 @@ func (s *SsoClient) login(ctx context.Context) (*ssoadmin.Client, error) {
 		return nil, err
 	}
 
+	if s.vcfsso != nil {
+		err = s.vcfsso.LoginSSOAdmin(ctx, c)
+	} else {
+		err = s.loginWithPassword(ctx, c)
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	s.client = c
+	return c, nil
+}
+
+func (s *SsoClient) loginWithPassword(ctx context.Context, c *ssoadmin.Client) error {
 	// This mirrors govmomi's govc/sso/client.go flow.
 	tokens, err := sts.NewClient(ctx, s.vc)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	signer, err := tokens.Issue(ctx, sts.TokenRequest{
 		Certificate: s.vc.Certificate(),
 		Userinfo:    s.userinfo,
 	})
 	if err != nil {
-		return nil, err
+		return err
 	}
 
 	header := soap.Header{Security: signer}
-	if err := c.Login(c.WithHeader(ctx, header)); err != nil {
-		return nil, err
-	}
-
-	s.client = c
-	return c, nil
+	return c.Login(c.WithHeader(ctx, header))
 }

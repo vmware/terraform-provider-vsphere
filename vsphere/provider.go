@@ -22,16 +22,31 @@ func Provider() *schema.Provider {
 		Schema: map[string]*schema.Schema{
 			"user": {
 				Type:        schema.TypeString,
-				Required:    true,
+				Optional:    true,
 				DefaultFunc: schema.EnvDefaultFunc("VSPHERE_USER", nil),
-				Description: "The user name for vSphere API operations.",
+				Description: "The user name for vSphere API operations. Required unless api_token is set.",
 			},
 
 			"password": {
 				Type:        schema.TypeString,
-				Required:    true,
+				Optional:    true,
 				DefaultFunc: schema.EnvDefaultFunc("VSPHERE_PASSWORD", nil),
-				Description: "The user password for vSphere API operations.",
+				Description: "The user password for vSphere API operations. Required unless api_token is set.",
+			},
+
+			"api_token": {
+				Type:        schema.TypeString,
+				Optional:    true,
+				Sensitive:   true,
+				DefaultFunc: schema.EnvDefaultFunc("VSPHERE_API_TOKEN", nil),
+				Description: "The VCF SSO API token for vSphere API operations. Use instead of user and password.",
+			},
+
+			"identity_broker": {
+				Type:        schema.TypeString,
+				Optional:    true,
+				DefaultFunc: schema.EnvDefaultFunc("VSPHERE_IDENTITY_BROKER", nil),
+				Description: "The VCF SSO identity broker host used to exchange api_token. Defaults to the identity provider configured on vCenter.",
 			},
 
 			"vsphere_server": {

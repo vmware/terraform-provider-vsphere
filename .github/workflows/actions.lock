@@ -19,7 +19,7 @@ workflows:
     '.github/workflows/release.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-go@v7.1.0'
-        - 'crazy-max/ghaction-import-gpg@v7.0.0'
+        - 'crazy-max/ghaction-import-gpg@v7.1.0'
         - 'goreleaser/goreleaser-action@v7.3.0'
     '.github/workflows/remove-issue-label.yml':
         - 'actions/github-script@v9.0.0'
@@ -54,9 +54,9 @@ dependencies:
         commit: 'sha1-4618cbf8bf938d31af1c576beeaaa77f486f5af3'
         owner_id: 189114
         repo_id: 373608892
-    'crazy-max/ghaction-import-gpg@v7.0.0':
-        ref: 'v7.0.0'
-        commit: 'sha1-2dc316deee8e90f13e1a351ab510b4d5bc0c82cd'
+    'crazy-max/ghaction-import-gpg@v7.1.0':
+        ref: 'v7.1.0'
+        commit: 'sha1-a5df6135843fedd691afbe38f541d68ee155b7fb'
         owner_id: 1951866
         repo_id: 260488959
     'dessant/lock-threads@v6.0.2':

@@ -655,7 +655,11 @@ func expandExtraConfig(d *schema.ResourceData) []types.BaseOptionValue {
 		if ok {
 			rebootRequired = _rebootRequired
 		}
-		_ = d.Set("reboot_required", rebootRequired)
+		// The override can ask for a reboot this change would not otherwise need,
+		// but it must not cancel one another change in the same apply already
+		// asked for: a CPU or memory change without hot add sets reboot_required
+		// before this runs, and reconfiguring a running machine for it fails.
+		_ = d.Set("reboot_required", rebootRequired || d.Get("reboot_required").(bool))
 	} else {
 		// There's no change here, so we might as well just return a nil set, which
 		// is a no-op for modification of extraConfig.

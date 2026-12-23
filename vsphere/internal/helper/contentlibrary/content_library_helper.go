@@ -85,16 +85,8 @@ func CreateLibrary(d *schema.ResourceData, restclient *rest.Client, backings []l
 			Password:             publication["password"].(string),
 		}
 	}
-	if len(d.Get("subscription").([]interface{})) > 0 {
-		subscription := d.Get("subscription").([]interface{})[0].(map[string]interface{})
-		lib.Subscription = &library.Subscription{
-			AutomaticSyncEnabled: structure.BoolPtr(subscription["automatic_sync"].(bool)),
-			OnDemand:             structure.BoolPtr(subscription["on_demand"].(bool)),
-			AuthenticationMethod: subscription["authentication_method"].(string),
-			UserName:             subscription["username"].(string),
-			Password:             subscription["password"].(string),
-			SubscriptionURL:      subscription["subscription_url"].(string),
-		}
+	if subscription := ExpandSubscription(d); subscription != nil {
+		lib.Subscription = subscription
 		lib.Type = "SUBSCRIBED"
 	}
 	id, err := clm.CreateLibrary(ctx, lib)
@@ -103,6 +95,52 @@ func CreateLibrary(d *schema.ResourceData, restclient *rest.Client, backings []l
 	}
 	log.Printf("[DEBUG] contentlibrary.CreateLibrary: Content library %s successfully created", name)
 	return id, nil
+}
+
+// ExpandSubscription reads the subscription block from ResourceData and
+// returns a Subscription, or nil if no subscription is configured.
+func ExpandSubscription(d *schema.ResourceData) *library.Subscription {
+	subscriptions := d.Get("subscription").([]interface{})
+	if len(subscriptions) == 0 || subscriptions[0] == nil {
+		return nil
+	}
+	subscription := subscriptions[0].(map[string]interface{})
+	return &library.Subscription{
+		AutomaticSyncEnabled: structure.BoolPtr(subscription["automatic_sync"].(bool)),
+		OnDemand:             structure.BoolPtr(subscription["on_demand"].(bool)),
+		AuthenticationMethod: subscription["authentication_method"].(string),
+		UserName:             subscription["username"].(string),
+		Password:             subscription["password"].(string),
+		SubscriptionURL:      subscription["subscription_url"].(string),
+		SslThumbprint:        FormatThumbprint(subscription["ssl_thumbprint"].(string)),
+	}
+}
+
+// NormalizeThumbprint returns an SSL thumbprint in upper case with the colon
+// separators removed, so thumbprints that differ only in format compare equal.
+func NormalizeThumbprint(thumbprint string) string {
+	return strings.ToUpper(strings.ReplaceAll(strings.TrimSpace(thumbprint), ":", ""))
+}
+
+// FormatThumbprint returns an SSL thumbprint in the colon-separated, upper
+// case form (AA:BB:...) that the vCenter requires. A thumbprint that is not
+// 40 hexadecimal characters once normalized is returned unchanged.
+func FormatThumbprint(thumbprint string) string {
+	normalized := NormalizeThumbprint(thumbprint)
+	if len(normalized) != 40 {
+		return thumbprint
+	}
+	pairs := make([]string, 0, 20)
+	for i := 0; i < len(normalized); i += 2 {
+		pairs = append(pairs, normalized[i:i+2])
+	}
+	return strings.Join(pairs, ":")
+}
+
+// SuppressThumbprintDiff suppresses a diff between two SSL thumbprints that
+// differ only in letter case or colon separators.
+func SuppressThumbprintDiff(_, oldValue, newValue string, _ *schema.ResourceData) bool {
+	return NormalizeThumbprint(oldValue) == NormalizeThumbprint(newValue)
 }
 
 // DeleteLibrary deletes a Content Library.
@@ -561,6 +599,7 @@ func FlattenSubscription(d *schema.ResourceData, subscription *library.Subscript
 	flatSubscription["subscription_url"] = subscription.SubscriptionURL
 	flatSubscription["automatic_sync"] = subscription.AutomaticSyncEnabled
 	flatSubscription["on_demand"] = subscription.OnDemand
+	flatSubscription["ssl_thumbprint"] = subscription.SslThumbprint
 	return d.Set("subscription", []interface{}{flatSubscription})
 }
 

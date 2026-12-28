@@ -6,9 +6,11 @@ package vsphere
 
 import (
 	"log"
+	"regexp"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 	"github.com/vmware/terraform-provider-vsphere/vsphere/internal/helper/contentlibrary"
 )
 
@@ -126,6 +128,18 @@ func resourceVSphereContentLibrary() *schema.Resource {
 						ForceNew: true,
 						Optional: true,
 						Default:  false,
+					},
+					"ssl_thumbprint": {
+						Type:             schema.TypeString,
+						ForceNew:         true,
+						Computed:         true,
+						Optional:         true,
+						Description:      "The SHA-1 thumbprint of the SSL certificate presented by the published content library. Required when the certificate is not trusted by the vCenter.",
+						DiffSuppressFunc: contentlibrary.SuppressThumbprintDiff,
+						ValidateFunc: validation.StringMatch(
+							regexp.MustCompile(`^(?:|[0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){19}|[0-9A-Fa-f]{40})$`),
+							"must be a SHA-1 thumbprint: 40 hexadecimal characters, optionally separated by colons (AA:BB:...)",
+						),
 					},
 				},
 				},

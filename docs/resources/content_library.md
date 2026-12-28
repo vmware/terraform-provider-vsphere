@@ -78,6 +78,9 @@ The following arguments are supported:
   * `password` - (Optional) Password used for authentication.
   * `automatic_sync` - (Optional) Enable automatic synchronization with the published library. Default `false`.
   * `on_demand` - (Optional) Download the library from a content only when needed. Default `true`.
+  * `ssl_thumbprint` - (Optional) The SHA-1 thumbprint of the SSL certificate presented by the published content library, as 40 hexadecimal characters, optionally separated by colons (`AA:BB:...`). The value is sent to vCenter in the colon-separated, upper case form, and differences in letter case or colons are ignored. Required when the certificate is not trusted by vCenter, such as a self-signed certificate or one replaced by an SSL inspection proxy. If not set and `allow_unverified_ssl` is enabled on the provider, the thumbprint of the certificate seen from the host running Terraform is used, which may differ from the certificate seen by vCenter (for example, behind an SSL inspection proxy). Otherwise, vCenter validates the certificate chain. Changing this value forces a new resource.
+
+~> **NOTE:** Use the thumbprint of the certificate that vCenter is presented with, which may differ from the one seen from your workstation, such as when an SSL inspection proxy replaces the certificate. The vSphere Client shows this thumbprint when it warns that the certificate cannot be trusted while you subscribe to the library. You can also run `openssl s_client -connect <host>:443 -servername <host> </dev/null | openssl x509 -noout -fingerprint -sha1` from a host that reaches the published library over the same network path as vCenter.
 
 [docs-about-morefs]: /docs/providers/vsphere/index.html#use-of-managed-object-references-by-the-vsphere-provider
 

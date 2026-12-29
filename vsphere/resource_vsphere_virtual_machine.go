@@ -946,7 +946,7 @@ func resourceVSphereVirtualMachineUpdateReconfigureWithSDRS(
 		return fmt.Errorf("error getting datastore cluster: %s", err)
 	}
 
-	err = storagepod.ReconfigureVM(client, vm, spec, pod)
+	err = storagepod.ReconfigureVM(client, vm, spec, pod, timeout)
 	if err != nil {
 		return fmt.Errorf("error reconfiguring VM on datastore cluster %q: %s", pod.Name(), err)
 	}
@@ -1742,7 +1742,7 @@ func resourceVSphereVirtualMachinePostDeployChanges(d *schema.ResourceData, meta
 			)
 		}
 
-		err = storagepod.ReconfigureVM(client, vm, cfgSpec, pod)
+		err = storagepod.ReconfigureVM(client, vm, cfgSpec, pod, timeout)
 		if err != nil {
 			return resourceVSphereVirtualMachineRollbackCreate(
 				d,

@@ -315,6 +315,7 @@ func ReconfigureVM(
 	vm *object.VirtualMachine,
 	spec types.VirtualMachineConfigSpec,
 	pod *object.StoragePod,
+	timeout time.Duration,
 ) error {
 	sdrsEnabled, err := StorageDRSEnabled(pod)
 	if err != nil {
@@ -339,7 +340,7 @@ func ReconfigureVM(
 		ConfigSpec: &spec,
 	}
 
-	_, err = recommendAndApplySDRS(client, sps, provider.DefaultAPITimeout)
+	_, err = recommendAndApplySDRS(client, sps, timeout)
 	return err
 }
 
